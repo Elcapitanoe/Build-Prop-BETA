@@ -1,14 +1,14 @@
 {
   "$schema_version": "1.0.0",
-  "last_synced_at": "2026-12-02T13:45:02Z",
+  "last_synced_at": "2026-12-05T07:15:21Z",
   "active_target": {
-    "major": 17,
-    "qpr": 3,
-    "url": "https://developer.android.com/about/versions/17/qpr3/download-ota"
+    "major": 18,
+    "qpr": null,
+    "url": "https://developer.android.com/about/versions/18/download-ota"
   },
   "fingerprint": {
-    "build_id": "DP11.261109.008",
+    "build_id": "DP21.261120.006",
     "security_patch": "2026-11-05",
-    "checksum_sha256": "9fed8a85365e97877710ef2250c9afaf0dca7cad2509e51ef13165ffc0d40a8f"
+    "checksum_sha256": "53412aedc68c5cd278b1041be5636a6926fc5348ec01e3f751359748d70ff3c5"
   }
 }
