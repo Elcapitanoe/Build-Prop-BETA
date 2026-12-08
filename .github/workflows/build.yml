@@ -159,6 +159,8 @@ jobs:
           zip_hash=$(sha256sum "$zip" | awk '{print $1}')
 
           mkdir -p upload
+          unzip -p "$zip" pif.json > "upload/pif-${codename}.json" 2>/dev/null || true
+          [ -s "upload/pif-${codename}.json" ] || rm -f "upload/pif-${codename}.json"
           mv "$zip" upload/
 
           jq -n \
@@ -288,7 +290,7 @@ jobs:
             echo "has_telegram=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Update CHANGELOG.md
+      - name: Update CHANGELOG.md and module_files/pif.json
         if: steps.aggregate.outputs.has_new == 'true'
         env:
           TAG: ${{ steps.aggregate.outputs.tag }}
@@ -298,10 +300,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           python3 update_changelog.py
+          python3 update_pif.py
 
-          git add CHANGELOG.md
+          git add CHANGELOG.md module_files/pif.json
           if ! git diff --cached --quiet; then
-            git commit -m "docs(changelog): update release history for ${TAG} [skip ci]"
+            git commit -m "docs(changelog): update release history and pif for ${TAG} [skip ci]"
             git push origin HEAD:"$TARGET_REF"
           fi
 
