@@ -2,6 +2,74 @@
  
 All notable changes and build releases are documented here.
  
+## [2026-12-08]
+- **Pixel 8a (Akita)**: `Akita_beta_DP21.261120.006.zip`
+  - SHA256: `c447a517270891eb447abd7185c13b22a0e1c9ff56a4d47096d5b7b0e183a9a6`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 10 Pro (Blazer)**: `Blazer_beta_DP21.261120.006.zip`
+  - SHA256: `6dcc09f055195cc73f6d1bef5ed1d72e19590d9be7632a659bae65fe68caece8`
+  - Build: `blazer_beta-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 9 Pro (Caiman)**: `Caiman_beta_DP21.261120.006.zip`
+  - SHA256: `afe2168e203774c10136c55f4a4266ae3505514a0c52a61a058eba6c996f7e49`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 7 Pro (Cheetah)**: `Cheetah_beta_DP21.261120.006.zip`
+  - SHA256: `c5460a18a69052ea588157b9232365bb28b8da56842d2778bb8179a54d480819`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 9 Pro Fold (Comet)**: `Comet_beta_DP21.261120.006.zip`
+  - SHA256: `598c2d845f82b2c169750683f642e1334d8c6a93daaf86851df4910be1372289`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 11 (Cubs)**: `Cubs_beta_DP21.261120.006.zip`
+  - SHA256: `9d2950eb1fc1be606d1d27e5e53ef6876c801dd172d47af76b39cf67782affc0`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel Fold (Felix)**: `Felix_beta_DP21.261120.006.zip`
+  - SHA256: `9630a9de8a7aee075028fb7bc407dfc494236b3a96315ec27c7e8d1b7d06852e`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 10 (Frankel)**: `Frankel_beta_DP21.261120.006.zip`
+  - SHA256: `3d40c76129c3f16a301185ab3807990bb78e88519a2b8f3a5a3b544e1f8b4724`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 11 Pro (Grizzly)**: `Grizzly_beta_DP21.261120.006.zip`
+  - SHA256: `a1f2969642416f4efcc80af53d48ee5f6b0c38a1d97d8c736251473983bb1699`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 8 Pro (Husky)**: `Husky_beta_DP21.261120.006.zip`
+  - SHA256: `d9140e94b116e22be26da6236356cbfeab7b6112be900306a89e9b8cf22dd763`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 11 Pro XL (Kodiak)**: `Kodiak_beta_DP21.261120.006.zip`
+  - SHA256: `487f62a13aef244a4aabec98be7f6a077da682dd7576e1461d76a61938114fe4`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 9 Pro XL (Komodo)**: `Komodo_beta_DP21.261120.006.zip`
+  - SHA256: `5f946c18748cb3302b5877509cd27ce8065abf87025a70361dd4ce32808136a1`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 7a (Lynx)**: `Lynx_beta_DP21.261120.006.zip`
+  - SHA256: `ac2b9cbad9ec0f02016cdba11c79849579767b1254f9aa6baa9f2a058ecb4f98`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 10 Pro XL (Mustang)**: `Mustang_beta_DP21.261120.006.zip`
+  - SHA256: `0c394fba4a51c29f0182a2c51f7198b1e01546ae958904143a81704edcec6ead`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 7 (Panther)**: `Panther_beta_DP21.261120.006.zip`
+  - SHA256: `5cdc3f02f57409c72cb2dd3822e8c62215ebdd24aaad5fa31f512b1c38fc3894`
+  - Build: `panther_beta-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 10 Pro Fold (Rango)**: `Rango_beta_DP21.261120.006.zip`
+  - SHA256: `bd1b78a4992e2d5315df79406cb5b3fc6d13fa628374a35d044e27f011bbf625`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 8 (Shiba)**: `Shiba_beta_DP21.261120.006.zip`
+  - SHA256: `6980d40eabec5e8df8f2df22be7da964657a3708237da046b48543a05d3002c1`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 10a (Stallion)**: `Stallion_beta_DP21.261120.006.zip`
+  - SHA256: `a147920b54ac03ffd1f027132fcbbc76736d2b8595d6e76066d116349b1eaefd`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel Tablet (Tangorpro)**: `Tangorpro_beta_DP21.261120.006.zip`
+  - SHA256: `f0b66d24da3fa36bdd55624c234f70ef61df206982f224f754275613d99e7327`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 9a (Tegu)**: `Tegu_beta_DP21.261120.006.zip`
+  - SHA256: `d692aa5c7ca7e22634687d5d8027f8ab63e18b3e610679bc99539b5b17028bc9`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 9 (Tokay)**: `Tokay_beta_DP21.261120.006.zip`
+  - SHA256: `250b4c8521c28b66bd21abb898b0e6059dff44635e2a72bec76d34c5e3e05bf7`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+- **Pixel 11 Pro Fold (Yogi)**: `Yogi_beta_DP21.261120.006.zip`
+  - SHA256: `fa754b92b30c6f784bc37d359d66abdc4d7e1adc6d67c69b1c0379703544e2a9`
+  - Build: `generic_system_google-user DEV DP21.261120.006 17058340 release-keys`
+
 ## [2026-12-05]
 - **Pixel 8a (Akita)**: `Akita_beta_DP21.261120.006.zip`
   - SHA256: `56058930425cbb760fdecfaabd57cfa76cce074847bcdcf00b3a88f878617db1`
