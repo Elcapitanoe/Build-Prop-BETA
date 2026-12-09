@@ -68,52 +68,55 @@ def is_valid_ota_page(html: str, final_url: str) -> bool:
 def extract_fingerprint(html: str) -> Fingerprint:
     """Extract the latest Build ID, Security Patch level, and SHA-256 checksum."""
     soup = BeautifulSoup(html, "html.parser")
+    images_table = soup.find("table", id="images")
+    full_text: str | None = None
 
-    # 1. Extract Build ID
+    def _get_full_text() -> str:
+        nonlocal full_text
+        if full_text is None:
+            full_text = soup.get_text(separator=" ", strip=True)
+        return full_text
+
+    # 1. Single-pass table row extraction for Build ID & Security Patch
     build_id: str | None = None
+    security_patch: str | None = None
     for tr in soup.find_all("tr"):
         cells = [
             c.get_text(separator=" ", strip=True) for c in tr.find_all(["td", "th"])
         ]
-        if len(cells) >= 2 and any(
-            label in cells[0].lower() for label in ["build", "builds"]
-        ):
+        if len(cells) < 2:
+            continue
+        label = cells[0].lower()
+        if build_id is None and ("build" in label or "builds" in label):
             match = BUILD_ID_REGEX.search(cells[1])
             if match:
                 build_id = match.group(0).upper()
-                break
+        if security_patch is None and (
+            "security patch" in label or "patch level" in label
+        ):
+            security_patch = cells[1]
+        if build_id is not None and security_patch is not None:
+            break
+
+    # Fallbacks for Build ID
+    if not build_id and images_table is not None:
+        match = BUILD_ID_REGEX.search(
+            images_table.get_text(separator=" ", strip=True)
+        )
+        if match:
+            build_id = match.group(0).upper()
 
     if not build_id:
-        images_table = soup.find("table", id="images")
-        if images_table:
-            match = BUILD_ID_REGEX.search(
-                images_table.get_text(separator=" ", strip=True)
-            )
-            if match:
-                build_id = match.group(0).upper()
-
-    if not build_id:
-        match = BUILD_ID_REGEX.search(soup.get_text(separator=" ", strip=True))
+        match = BUILD_ID_REGEX.search(_get_full_text())
         if match:
             build_id = match.group(0).upper()
 
     if not build_id:
         raise ValueError("Could not extract Build ID from OTA page.")
 
-    # 2. Extract Security Patch level
-    security_patch: str | None = None
-    for tr in soup.find_all("tr"):
-        cells = [
-            c.get_text(separator=" ", strip=True) for c in tr.find_all(["td", "th"])
-        ]
-        if len(cells) >= 2 and any(
-            label in cells[0].lower() for label in ["security patch", "patch level"]
-        ):
-            security_patch = cells[1]
-            break
-
+    # Fallbacks for Security Patch level
     if not security_patch:
-        text = soup.get_text(separator=" ", strip=True)
+        text = _get_full_text()
         date_iso = DATE_ISO_REGEX.search(text)
         if date_iso:
             security_patch = date_iso.group(0)
@@ -125,10 +128,9 @@ def extract_fingerprint(html: str) -> Fingerprint:
     if not security_patch:
         security_patch = "Unknown"
 
-    # 3. Extract SHA-256 checksum
+    # 2. Extract SHA-256 checksum
     checksum_sha256: str | None = None
-    images_table = soup.find("table", id="images")
-    if images_table:
+    if images_table is not None:
         for code_elem in images_table.find_all("code"):
             code_text = code_elem.get_text(strip=True)
             if SHA256_REGEX.fullmatch(code_text):
@@ -136,7 +138,7 @@ def extract_fingerprint(html: str) -> Fingerprint:
                 break
 
     if not checksum_sha256:
-        match = SHA256_REGEX.search(soup.get_text(separator=" ", strip=True))
+        match = SHA256_REGEX.search(_get_full_text())
         if match:
             checksum_sha256 = match.group(0).lower()
 

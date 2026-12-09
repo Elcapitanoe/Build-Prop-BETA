@@ -35,7 +35,7 @@ for file in ./dl/*; do                                      # Iterate through fi
 		extraction_start=$(date +%s)
 
 		# Extract images
-		if unzip -l "$file" | grep -q "payload.bin"; then
+		if unzip -l "$file" payload.bin >/dev/null 2>&1; then
 			print_message "Extracting OTA image…" debug
 
 			# Skip image if it failed to get extracted
@@ -70,10 +70,13 @@ for file in ./dl/*; do                                      # Iterate through fi
 done
 
 if [ -d "$EAI_BP" ]; then
-	if [ -n "$(ls -A "$EAI_BP"/*.{zip,bin} 2>/dev/null)" ]; then
+	shopt -s nullglob
+	archives=("$EAI"/*.zip "$EAI"/*.bin)
+	shopt -u nullglob
+	if [ ${#archives[@]} -gt 0 ]; then
 		print_message "Dumping images from \"$EAI_BP\"…\n" info
 
-		for file in "$EAI"/*.{zip,bin}; do                                         # List directory zip & bin files
+		for file in "${archives[@]}"; do                                         # List directory zip & bin files
 			if [ -f "${file:?}" ] && [[ "$file" == *.zip || "$file" == *.bin ]]; then # Check if file is a zip or bin file
 				filename="${file##*/}"                                                   # Remove the path
 				basename="${filename%.*}"                                                # Remove the extension

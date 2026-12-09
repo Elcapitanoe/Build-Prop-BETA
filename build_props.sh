@@ -430,9 +430,11 @@ base_name="${device_codename}_$device_build_id"
 add_prop_as_ini to_module_prop "id" "${device_codename^}_Props"
 add_prop_as_ini to_module_prop "name" "$device_name (${device_codename^^}) Props"
 add_prop_as_ini to_module_prop "version" "$device_build_security_patch"
-add_prop_as_ini to_module_prop "versionCode" "$(echo "$device_build_security_patch" | tr -d - | cut -c3-)"
+version_code="${device_build_security_patch//-/}"
+patch_date_label=$(date --date="$device_build_security_patch" "+%b %Y")
+add_prop_as_ini to_module_prop "versionCode" "${version_code:2}"
 add_prop_as_ini to_module_prop "author" "Elcapitanoe, Tesla"
-add_prop_as_ini to_module_prop "description" "Spoof your device props to ${device_codename^^} [$device_build_fingerprint] ($(date --date="$device_build_security_patch" +%b) $(date --date="$device_build_security_patch" +%Y))"
+add_prop_as_ini to_module_prop "description" "Spoof your device props to ${device_codename^^} [$device_build_fingerprint] ($patch_date_label)"
 
 # Save the module.prop file
 echo -n "${module_prop::-1}" >"$dir/module.prop"

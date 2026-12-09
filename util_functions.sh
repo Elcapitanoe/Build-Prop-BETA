@@ -261,7 +261,7 @@ copy_specific_files() {
 
     # Check against each pattern
     for pattern in $files_list; do
-      if echo "$filename" | grep -q "$pattern"; then
+      if [[ "$filename" == *"$pattern"* ]]; then
         if cp "$file" "$dest_dir/"; then
           copied=$((copied + 1))
         else
@@ -283,10 +283,8 @@ find_prop_files() {
   prop_files=()
 
   while IFS= read -r -d '' file; do
-    if [[ "$file" == */build.prop || "$file" == */system.prop ]]; then
-      prop_files+=("${file}")
-    fi
-  done < <(find "$dir" -type f -print0)
+    prop_files+=("${file}")
+  done < <(find "$dir" -type f \( -name 'build.prop' -o -name 'system.prop' \) -print0)
 
   echo "${prop_files[@]}"
 }
@@ -338,22 +336,6 @@ grep_prop() {
   fi
 }
 
-# Function to proxy between multiple property value prefixes
-get_property() {
-  PROP="$1"
-  shift
-  FILES="$@"
-
-  PROPERTY_PREFIXES="ro ro.board ro.system ro.vendor ro.product ro.product.product ro.product.bootimage ro.product.vendor ro.product.odm ro.product.system ro.product.system_ext ro.product.system_ext"
-  for PREFIX in $PROPERTY_PREFIXES; do
-    name="$PREFIX.$PROP"
-    value=$(grep_prop "$name" "$FILES")
-
-    # If we find a value we suppose that we know both name and value.
-    [ -n "$value" ] && echo "$name=$value" && return
-  done
-}
-
 to_system_prop() {
   if [ -z "$1" ]; then
     print_message "No string to add provided" error
@@ -375,7 +357,7 @@ to_module_prop() {
 }
 
 add_prop_as_ini() {
-  if [ -z "$1" ] || [[ $(type -t "$1") != function ]]; then
+  if [ -z "$1" ] || ! declare -F "$1" >/dev/null 2>&1; then
     print_message "Invalid function name provided for building props" error
     return 1
   fi
@@ -394,8 +376,14 @@ add_prop_as_ini() {
 }
 
 build_system_prop() {
-  prop_name="$1"
-  prop_value=$(grep_prop "$prop_name" "$EXT_PROP_CONTENT")
+  local prop_name="$1"
+  local prop_value=""
+
+  if [[ -n "${_PROP_CACHE[$prop_name]+_}" ]]; then
+    prop_value="${_PROP_CACHE[$prop_name]}"
+  elif [[ ${#_PROP_CACHE[@]} -eq 0 ]]; then
+    prop_value=$(grep_prop "$prop_name" "$EXT_PROP_CONTENT")
+  fi
 
   if [ -z "$prop_value" ]; then
     print_message "\"$prop_name\" not found" warning
@@ -573,5 +561,3 @@ extract_image() {
   rm -f "$img_path"
 }
 
-# Using requirements.sh
-# [ -f "requirements.sh" ] && . ./requirements.sh || { echo "requirements.sh not found" && exit 1; }

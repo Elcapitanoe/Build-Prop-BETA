@@ -4,7 +4,9 @@ MODPATH="${0%/*}"
 MODNAME="${MODPATH##*/}"
 MAGISKTMP="$(magisk --path)" || MAGISKTMP=/sbin
 
-if [ "$(magisk -V)" -lt 26302 ] || [ "$(/data/adb/ksud -V)" -lt 10818 ]; then
+MAGISK_VER=$(magisk -V 2>/dev/null || true)
+KSU_VER=$(/data/adb/ksud -V 2>/dev/null || true)
+if { [ -n "$MAGISK_VER" ] && [ "$MAGISK_VER" -lt 26302 ]; } || { [ -n "$KSU_VER" ] && [ "$KSU_VER" -lt 10818 ]; }; then
   touch "$MODPATH/disable"
 fi
 

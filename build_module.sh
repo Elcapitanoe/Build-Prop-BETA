@@ -9,21 +9,17 @@ process_directories "${BASH_SOURCE[0]}" "$1"
 # Current basename
 base_name=$(basename "$dir")
 
-# Define the props path
-declare EXT_PROP_FILES=$(find_prop_files "$dir")
-
-# Store the content of all prop files safely and initialize prop cache
-declare EXT_PROP_CONTENT=""
-if [ -n "$EXT_PROP_FILES" ]; then
-  EXT_PROP_CONTENT=$(echo "$EXT_PROP_FILES" | xargs -r cat)
-fi
-load_prop_cache "$EXT_PROP_CONTENT"
-
-# Prefer generated system.prop for normalized attestation properties
-PROP_SOURCE="$EXT_PROP_CONTENT"
+# Prefer generated system.prop for normalized attestation properties; fall back to extracted prop files
+PROP_SOURCE=""
 if [ -f "$dir/system.prop" ]; then
-  PROP_SOURCE=$(cat "$dir/system.prop")
+  PROP_SOURCE=$(<"$dir/system.prop")
+else
+  EXT_PROP_FILES=$(find_prop_files "$dir")
+  if [ -n "$EXT_PROP_FILES" ]; then
+    PROP_SOURCE=$(echo "$EXT_PROP_FILES" | xargs -r cat)
+  fi
 fi
+load_prop_cache "$PROP_SOURCE"
 
 # Save module device information
 device_name=$(grep_prop "ro.product.model" "$PROP_SOURCE")

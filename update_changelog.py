@@ -1,21 +1,30 @@
-import os, glob, json, datetime
+import datetime
+import glob
+import json
+import os
+from pathlib import Path
 
-def main():
+
+def main() -> None:
     metadata_files = sorted(glob.glob("new_modules/metadata-*.json"))
     if not metadata_files:
         print("No metadata files found.")
         return
 
-    entries = []
-    seen = set()
-    for f in metadata_files:
-        with open(f, "r", encoding="utf-8") as jf:
-            d = json.load(jf)
-        dev = d.get("device_name", "")
-        cname = d.get("codename", "")
-        zname = d.get("zip_name", "")
-        s256 = d.get("sha256", "")
-        bdesc = d.get("build_desc", "")
+    entries: list[str] = []
+    seen: set[str] = set()
+    for file_path in metadata_files:
+        try:
+            data = json.loads(Path(file_path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as err:
+            print(f"Skipping invalid metadata file {file_path}: {err}")
+            continue
+
+        dev = data.get("device_name", "")
+        cname = data.get("codename", "")
+        zname = data.get("zip_name", "")
+        s256 = data.get("sha256", "")
+        bdesc = data.get("build_desc", "")
 
         if not zname or zname in seen:
             continue
@@ -26,17 +35,19 @@ def main():
             line += f"  - Build: `{bdesc}`\n"
         entries.append(line)
 
+    if not entries:
+        print("No valid metadata entries found.")
+        return
+
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     block = f"## [{today}]\n" + "".join(entries) + "\n"
 
-    changelog_path = os.getenv("CHANGELOG_PATH", "CHANGELOG.md")
-    if not os.path.exists(changelog_path):
-        with open(changelog_path, "w", encoding="utf-8") as cf:
-            cf.write(f"# Changelog\n\n{block}")
+    changelog_path = Path(os.getenv("CHANGELOG_PATH", "CHANGELOG.md"))
+    if not changelog_path.exists():
+        changelog_path.write_text(f"# Changelog\n\n{block}", encoding="utf-8")
         return
 
-    with open(changelog_path, "r", encoding="utf-8") as cf:
-        body = cf.read()
+    body = changelog_path.read_text(encoding="utf-8")
 
     if f"## [{today}]" in body:
         print("Today's changelog block already exists, skipping.")
@@ -44,13 +55,13 @@ def main():
 
     if "\n## " in body:
         idx = body.index("\n## ")
-        body = body[:idx+1] + block + body[idx+1:]
+        body = body[: idx + 1] + block + body[idx + 1 :]
     else:
         body = body.rstrip() + "\n\n" + block
 
-    with open(changelog_path, "w", encoding="utf-8") as cf:
-        cf.write(body)
+    changelog_path.write_text(body, encoding="utf-8")
     print("CHANGELOG.md updated successfully.")
+
 
 if __name__ == "__main__":
     main()

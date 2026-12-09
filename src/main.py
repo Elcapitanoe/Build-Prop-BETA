@@ -26,12 +26,13 @@ class TrackerResult:
     target_version: str
 
 
-def set_github_output(name: str, value: str) -> None:
-    """Write output key-value pair to GITHUB_OUTPUT file if present."""
+def set_github_outputs(outputs: dict[str, str]) -> None:
+    """Write output key-value pairs to GITHUB_OUTPUT file in one write if present."""
     output_file = os.getenv("GITHUB_OUTPUT")
     if output_file:
         with open(output_file, "a", encoding="utf-8") as f:
-            f.write(f"{name}={value}\n")
+            for name, value in outputs.items():
+                f.write(f"{name}={value}\n")
 
 
 def probe_and_sync(
@@ -185,10 +186,14 @@ def main() -> None:
     result = probe_and_sync(state_path)
 
     # Export outputs for GitHub Actions
-    set_github_output("has_update", "true" if result.has_update else "false")
-    set_github_output("build_id", result.build_id)
-    set_github_output("release_type", result.release_type)
-    set_github_output("target_version", result.target_version)
+    set_github_outputs(
+        {
+            "has_update": "true" if result.has_update else "false",
+            "build_id": result.build_id,
+            "release_type": result.release_type,
+            "target_version": result.target_version,
+        }
+    )
 
     print("\n=== Tracker Summary ===")
     print(f"has_update:     {'true' if result.has_update else 'false'}")

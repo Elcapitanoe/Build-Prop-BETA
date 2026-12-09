@@ -52,9 +52,7 @@ jobs:
           cache: 'pip'
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
       - name: Determine environment
         id: set_env
@@ -100,7 +98,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          pip3 install --break-system-packages ./payload_dumper
+          pip3 install --no-cache-dir --break-system-packages ./payload_dumper
           which payload_dumper || echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Download OTA for ${{ matrix.device }}
@@ -130,19 +128,8 @@ jobs:
           if [ "$IS_PRERELEASE" = "true" ]; then
             echo "Alpha pre-release mode: bypassing duplicate check for testing."
           else
-            EXISTING=$(mktemp)
-            trap 'rm -f "$EXISTING"' EXIT
-
-            page=1
-            while :; do
-              assets=$(gh api "repos/${{ github.repository }}/releases?per_page=100&page=${page}" \
-                --jq '.[] | .assets[].name' 2>/dev/null)
-              [ -z "$assets" ] && break
-              printf '%s\n' "$assets" >> "$EXISTING"
-              page=$((page + 1))
-            done
-
-            if grep -qxF "$name" "$EXISTING" 2>/dev/null; then
+            if gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+              --jq '.[].assets[].name' 2>/dev/null | grep -qxF "$name"; then
               echo "SKIP (already released): $name"
               echo "has_new=false" >> "$GITHUB_OUTPUT"
               rm -f "$zip"
@@ -150,10 +137,12 @@ jobs:
             fi
           fi
 
-          codename=$(echo "$name" | cut -d_ -f1 | tr '[:upper:]' '[:lower:]')
-          desc=$(unzip -p "$zip" module.prop 2>/dev/null | grep -m1 '^description=' | cut -d= -f2- | tr -d '\r')
-          device_name=$(unzip -p "$zip" system.prop 2>/dev/null | grep -m1 '^ro.product.model=' | cut -d= -f2- | tr -d '\r')
-          build_desc=$(unzip -p "$zip" system.prop 2>/dev/null | grep -m1 '^ro.build.description=' | cut -d= -f2- | tr -d '\r')
+          codename="${name%%_*}"
+          codename="${codename,,}"
+          desc=$(unzip -p "$zip" module.prop 2>/dev/null | grep -m1 '^description=' | cut -d= -f2- | tr -d '\r' || true)
+          sys_prop=$(unzip -p "$zip" system.prop 2>/dev/null | tr -d '\r' || true)
+          device_name=$(printf '%s\n' "$sys_prop" | grep -m1 '^ro.product.model=' | cut -d= -f2- || true)
+          build_desc=$(printf '%s\n' "$sys_prop" | grep -m1 '^ro.build.description=' | cut -d= -f2- || true)
           [ -z "$device_name" ] && device_name="${codename^}"
 
           zip_hash=$(sha256sum "$zip" | awk '{print $1}')
@@ -216,7 +205,10 @@ jobs:
           DEVICES_JSON: ${{ needs.prepare.outputs.devices }}
         run: |
           mkdir -p new_modules
-          COUNT=$(ls new_modules/*.zip 2>/dev/null | wc -l)
+          shopt -s nullglob
+          zips=(new_modules/*.zip)
+          shopt -u nullglob
+          COUNT=${#zips[@]}
           if [ "$COUNT" -eq 0 ]; then
             echo "has_new=false" >> "$GITHUB_OUTPUT"
             exit 0

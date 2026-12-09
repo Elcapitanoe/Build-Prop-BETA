@@ -45,6 +45,7 @@ class _DeviceTableParser(HTMLParser):
         super().__init__()
         self.in_images = False
         self.devices: list[str] = []
+        self._seen: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_dict = dict(attrs)
@@ -52,7 +53,8 @@ class _DeviceTableParser(HTMLParser):
             self.in_images = True
         elif self.in_images and tag == "tr":
             row_id = attrs_dict.get("id")
-            if row_id and row_id not in self.devices:
+            if row_id and row_id not in self._seen:
+                self._seen.add(row_id)
                 self.devices.append(row_id)
 
     def handle_endtag(self, tag: str) -> None:
