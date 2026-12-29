@@ -3,8 +3,10 @@
 MODPATH="${0%/*}"
 
 # If MODPATH is empty or is not default modules path, use current path
-[ -z "$MODPATH" ] || ! echo "$MODPATH" | grep -q '/data/adb/modules/' &&
-  MODPATH="$(dirname "$(readlink -f "$0")")"
+case "$MODPATH" in
+*/data/adb/modules/*) ;;
+*) MODPATH="$(dirname "$(readlink -f "$0")")" ;;
+esac
 
 # Using util_functions.sh
 [ -f "$MODPATH/util_functions.sh" ] && . "$MODPATH/util_functions.sh" || abort "! util_functions.sh not found!"
@@ -171,7 +173,7 @@ sys_sensitive_checks() {
     while true; do
       hexpatch_deleteprop "LSPosed" \
         "marketname" "custom.device" "modversion" \
-        "lineage" "aospa" "pixelexperience" "evolution" "pixelos" "pixelage" "crdroid" "crDroid" "aospa" \
+        "lineage" "aospa" "pixelexperience" "evolution" "pixelos" "pixelage" "crdroid" "crDroid" \
         "aicp" "arter97" "blu_spark" "cyanogenmod" "deathly" "elementalx" "elite" "franco" "hadeskernel" \
         "morokernel" "noble" "optimus" "slimroms" "sultan" "aokp" "bharos" "calyxos" "calyxOS" "divestos" \
         "emteria.os" "grapheneos" "indus" "iodéos" "kali" "nethunter" "omnirom" "paranoid" "replicant" \
