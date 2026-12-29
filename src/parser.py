@@ -46,16 +46,14 @@ def is_valid_ota_page(html: str, final_url: str) -> bool:
         return False
 
     # 2. Device table / images table presence
-    has_images_table = soup.find("table", id="images") is not None
-    has_device_table = any(
-        any(
-            "device" in c.get_text(strip=True).lower()
-            for c in tr.find_all(["th", "td"])
+    if soup.find("table", id="images") is None:
+        has_device_table = any(
+            "device" in cell.get_text(strip=True).lower()
+            for tr in soup.find_all("tr")
+            for cell in tr.find_all(["th", "td"])
         )
-        for tr in soup.find_all("tr")
-    )
-    if not (has_images_table or has_device_table):
-        return False
+        if not has_device_table:
+            return False
 
     # 3. Android Build ID pattern match
     if not BUILD_ID_REGEX.search(text):
@@ -81,20 +79,23 @@ def extract_fingerprint(html: str) -> Fingerprint:
     build_id: str | None = None
     security_patch: str | None = None
     for tr in soup.find_all("tr"):
-        cells = [
-            c.get_text(separator=" ", strip=True) for c in tr.find_all(["td", "th"])
-        ]
-        if len(cells) < 2:
+        row_cells = tr.find_all(["td", "th"], limit=2)
+        if len(row_cells) < 2:
             continue
-        label = cells[0].lower()
-        if build_id is None and ("build" in label or "builds" in label):
-            match = BUILD_ID_REGEX.search(cells[1])
+        label = row_cells[0].get_text(separator=" ", strip=True).lower()
+        need_build = build_id is None and ("build" in label or "builds" in label)
+        need_patch = security_patch is None and (
+            "security patch" in label or "patch level" in label
+        )
+        if not (need_build or need_patch):
+            continue
+        value = row_cells[1].get_text(separator=" ", strip=True)
+        if need_build:
+            match = BUILD_ID_REGEX.search(value)
             if match:
                 build_id = match.group(0).upper()
-        if security_patch is None and (
-            "security patch" in label or "patch level" in label
-        ):
-            security_patch = cells[1]
+        if need_patch:
+            security_patch = value
         if build_id is not None and security_patch is not None:
             break
 

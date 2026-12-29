@@ -2,8 +2,10 @@
 MODPATH="${0%/*}"
 
 # If MODPATH is empty or is not default modules path, use current path
-[ -z "$MODPATH" ] || ! echo "$MODPATH" | grep -q '/data/adb/modules/' &&
-  MODPATH="$(dirname "$(readlink -f "$0")")"
+case "$MODPATH" in
+*/data/adb/modules/*) ;;
+*) MODPATH="$(dirname "$(readlink -f "$0")")" ;;
+esac
 
 # Using util_functions.sh
 [ -f "$MODPATH"/util_functions.sh ] && . "$MODPATH"/util_functions.sh || abort "! util_functions.sh not found!"
@@ -155,7 +157,8 @@ PlayIntegrityFix() {
         download_file "$OTA_URL" DL_OTA_HTML
 
         # Build lists of supported models and codenames from the OTA Image Download page
-        DEVICE_LIST="$(grep -A1 "tr id=" DL_OTA_HTML 2>/dev/null | awk -F '[<>"]' '
+        OTA_ROWS=$(grep -A1 "tr id=" DL_OTA_HTML 2>/dev/null)
+        DEVICE_LIST="$(printf '%s\n' "$OTA_ROWS" | awk -F '[<>"]' '
             /tr id=/ { id = $3 }
             /<td>/ {
                 devices = devices ? devices sprintf(",%s (%s)", $3, id) : sprintf("%s (%s)", $3, id)
@@ -163,7 +166,7 @@ PlayIntegrityFix() {
             END { print devices }
         ')"
 
-        CODENAME_LIST="$(grep -A1 "tr id=" DL_OTA_HTML 2>/dev/null | awk -F '[<>"]' '
+        CODENAME_LIST="$(printf '%s\n' "$OTA_ROWS" | awk -F '[<>"]' '
           /tr id=/ {
               codenames = codenames ? codenames "," $3 : $3
           }
@@ -273,15 +276,18 @@ TrickyStoreTarget() {
     SPECIAL_PACKAGES="com.google.android.gms com.google.android.gsf com.android.vending"
 
     # Check if your TEE is broken
-    if grep -qE "^teeBroken=(true|1)$" /data/adb/tricky_store/tee_status; then
+    if [ -f /data/adb/tricky_store/tee_status ] && grep -qE "^teeBroken=(true|1)$" /data/adb/tricky_store/tee_status; then
       ui_print "  ! Hardware Attestation support not available (teeBroken=true)"
       ui_print "  ! Fallback to Broken TEE Support mode (!)"
       # If teeBroken is true or 1, add "!" after each package name
       PACKAGES=$(echo "$PACKAGES" | sed 's/$/!/g')
     else # Add "!" only to specific packages if teeBroken is false
+      sed_args=""
       for pkg in $SPECIAL_PACKAGES; do
-        PACKAGES=$(echo "$PACKAGES" | sed "s/^${pkg}$/${pkg}!/g")
+        escaped_pkg=$(printf '%s' "$pkg" | sed 's/\./\\./g')
+        sed_args="${sed_args:+$sed_args;}s/^${escaped_pkg}$/&!/"
       done
+      [ -n "$sed_args" ] && PACKAGES=$(printf '%s\n' "$PACKAGES" | sed "$sed_args")
     fi
 
     # Save packages to MODPATH/target.txt

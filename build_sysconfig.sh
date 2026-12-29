@@ -17,7 +17,7 @@ for candidate in \
   "$dir/extracted/system/system/etc/sysconfig" \
   "$dir/extracted/system_ext/etc/sysconfig"
 do
-  if [ -d "$candidate" ] && [ -n "$(ls -A "$candidate"/*.xml 2>/dev/null)" ]; then
+  if [ -d "$candidate" ] && compgen -G "$candidate/*.xml" >/dev/null; then
     sysconfig_src="$candidate"
     break
   fi

@@ -2,24 +2,24 @@
 MODPATH="${0%/*}"
 
 # If MODPATH is empty or is not default modules path, use current path
-[ -z "$MODPATH" ] || ! echo "$MODPATH" | grep -q '/data/adb/modules/' &&
-  MODPATH="$(dirname "$(readlink -f "$0")")"
+case "$MODPATH" in
+*/data/adb/modules/*) ;;
+*) MODPATH="$(dirname "$(readlink -f "$0")")" ;;
+esac
 
 # Function that normalizes a boolean value and returns 0, 1, or a string
 # Usage: boolval "value"
 boolval() {
-  case "$(printf "%s" "${1:-}" | tr '[:upper:]' '[:lower:]')" in
-  1 | true | on | enabled) return 0 ;;    # Truely
-  0 | false | off | disabled) return 1 ;; # Falsely
-  *) return 1 ;;                          # Everything else - return a string
+  case "${1:-}" in
+  1 | [Tt][Rr][Uu][Ee] | [Oo][Nn] | [Ee][Nn][Aa][Bb][Ll][Ee][Dd]) return 0 ;;
+  *) return 1 ;;
   esac
 }
 
-# Enhanced boolval function to only identify booleans
 is_bool() {
-  case "$(printf "%s" "${1:-}" | tr '[:upper:]' '[:lower:]')" in
-  1 | true | on | enabled | 0 | false | off | disabled) return 0 ;; # True (is a boolean)
-  *) return 1 ;;                                                    # False (not a boolean)
+  case "${1:-}" in
+  1 | 0 | [Tt][Rr][Uu][Ee] | [Ff][Aa][Ll][Ss][Ee] | [Oo][Nn] | [Oo][Ff][Ff] | [Ee][Nn][Aa][Bb][Ll][Ee][Dd] | [Dd][Ii][Ss][Aa][Bb][Ll][Ee][Dd]) return 0 ;;
+  *) return 1 ;;
   esac
 }
 
@@ -82,48 +82,52 @@ _build_resetprop_args() {
   echo "$@"
 }
 
-exist_resetprop() { # Reset a property if it exists
-  getprop "$1" | grep -q '.' && resetprop $(_build_resetprop_args "$1") ""
+_run_resetprop() {
+  case "$1" in
+  persist.*) resetprop -p -v "$1" "$2" ;;
+  *) resetprop -n -v "$1" "$2" ;;
+  esac
 }
 
-check_resetprop() { # Reset a property if it exists and doesn't match the desired value
+exist_resetprop() {
+  [ -n "$(getprop "$1")" ] && _run_resetprop "$1" ""
+}
+
+check_resetprop() {
   VALUE="$(resetprop -v "$1")"
-  [ -n "$VALUE" ] && [ "$VALUE" != "$2" ] && resetprop $(_build_resetprop_args "$1") "$2"
+  [ -n "$VALUE" ] && [ "$VALUE" != "$2" ] && _run_resetprop "$1" "$2"
 }
 
-maybe_resetprop() { # Reset a property if it exists and matches a pattern
+maybe_resetprop() {
   VALUE="$(resetprop -v "$1")"
-  [ -n "$VALUE" ] && echo "$VALUE" | grep -q "$2" && resetprop $(_build_resetprop_args "$1") "$3"
+  [ -n "$VALUE" ] && printf '%s\n' "$VALUE" | grep -q "$2" && _run_resetprop "$1" "$3"
 }
 
-replace_value_resetprop() { # Replace a substring in a property's value
+replace_value_resetprop() {
   VALUE="$(resetprop -v "$1")"
   [ -z "$VALUE" ] && return
-  VALUE_NEW="$(echo -n "$VALUE" | sed "s|${2}|${3}|g")"
-  [ "$VALUE" == "$VALUE_NEW" ] || resetprop $(_build_resetprop_args "$1") "$VALUE_NEW"
+  VALUE_NEW="$(printf '%s' "$VALUE" | sed "s|${2}|${3}|g")"
+  [ "$VALUE" = "$VALUE_NEW" ] || _run_resetprop "$1" "$VALUE_NEW"
 }
 
 # This function aims to delete or obfuscate specific strings within Android system properties,
 # by replacing them with random hexadecimal values which should match with the original string length.
 hexpatch_deleteprop() {
   # Path to magiskboot (determine it once, at the beginning)
-  magiskboot_path=$(which magiskboot 2>/dev/null || find /data/adb /data/data/me.bmax.apatch/patch/ -name magiskboot -print -quit 2>/dev/null)
+  magiskboot_path=$(command -v magiskboot 2>/dev/null || find /data/adb /data/data/me.bmax.apatch/patch/ -name magiskboot -print -quit 2>/dev/null)
   [ -z "$magiskboot_path" ] && abort "magiskboot not found" false
 
-  # Loop through all arguments passed to the function
+  prop_list=$(getprop | cut -d'[' -f2 | cut -d']' -f1)
+
   for search_string in "$@"; do
-    # Hex representation in uppercase
-    search_hex=$(echo -n "$search_string" | xxd -p | tr '[:lower:]' '[:upper:]')
+    matched_props=$(printf '%s\n' "$prop_list" | grep -F "$search_string")
+    [ -z "$matched_props" ] && continue
 
-    # Generate a random LOWERCASE alphanumeric string of the required length, using only 0-9 and a-f
-    replacement_string=$(cat /dev/urandom | tr -dc '0-9a-f' | head -c ${#search_string})
+    search_hex=$(printf '%s' "$search_string" | xxd -p | tr '[:lower:]' '[:upper:]')
+    replacement_string=$(tr -dc '0-9a-f' </dev/urandom | head -c "${#search_string}")
+    replacement_hex=$(printf '%s' "$replacement_string" | xxd -p | tr '[:lower:]' '[:upper:]')
 
-    # Convert the replacement string to hex and ensure it's in uppercase
-    replacement_hex=$(echo -n "$replacement_string" | xxd -p | tr '[:lower:]' '[:upper:]')
-
-    # Get property list from search string
-    # Then get a list of property file names using resetprop -Z and pipe it to find
-    getprop | cut -d'[' -f2 | cut -d']' -f1 | grep "$search_string" | while read prop_name; do
+    printf '%s\n' "$matched_props" | while IFS= read -r prop_name; do
       resetprop -Z "$prop_name" | cut -d' ' -f2 | cut -d':' -f3 | while read -r prop_file_name_base; do
         # Use find to locate the actual property file (potentially in a subdirectory)
         # and iterate directly over the found paths
@@ -157,9 +161,9 @@ hexpatch_deleteprop() {
 download_file() {
   url="$1"
   file="$2"
-  retries=5
+  max_retries=5
+  retries=$max_retries
 
-  # Try download with either curl or wget
   while [ $retries -gt 0 ]; do
     if command -v curl >/dev/null 2>&1; then
       if curl -sL --connect-timeout 10 -o "$file" "$url"; then
@@ -179,7 +183,7 @@ download_file() {
 
   # If we get here, all attempts failed
   rm -f "$file"
-  abort " ! Download failed after $retries attempts"
+  abort " ! Download failed after $max_retries attempts"
 }
 
 # Function to handle volume key events and set variables.

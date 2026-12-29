@@ -107,7 +107,10 @@ cd "result/$base_name" || exit 1
 
 # Enumerate and hash all the scripts inside the module
 find . -type f \( -name "*.sh" -o -name "update-binary" -o -name "updater-script" \) -print0 | while IFS= read -r -d '' file; do
-	[ -f "$file" ] && sha256sum "$file" | awk '{print $1}' >"$file.sha256"
+	if [ -f "$file" ]; then
+		read -r file_hash _ < <(sha256sum "$file")
+		printf '%s\n' "$file_hash" >"$file.sha256"
+	fi
 done
 
 # Archive the module as zip
@@ -117,8 +120,8 @@ zip -r -q "../../$base_name".zip .
 cd ../..
 
 # Save the module hash
-module_hash=$(sha256sum "$base_name.zip" | awk '{print $1}')
-module_hash_upper=$(echo "$module_hash" | tr '[:lower:]' '[:upper:]')
+read -r module_hash _ < <(sha256sum "$base_name.zip")
+module_hash_upper="${module_hash^^}"
 
 # Display information about module
 print_message "Built module ${base_name}.zip (SHA256: $module_hash_upper)" debug

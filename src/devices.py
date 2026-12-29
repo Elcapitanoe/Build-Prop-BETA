@@ -48,14 +48,18 @@ class _DeviceTableParser(HTMLParser):
         self._seen: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attrs_dict = dict(attrs)
-        if tag == "table" and attrs_dict.get("id") == "images":
-            self.in_images = True
+        if tag == "table":
+            for attr_name, attr_val in attrs:
+                if attr_name == "id" and attr_val == "images":
+                    self.in_images = True
+                    break
         elif self.in_images and tag == "tr":
-            row_id = attrs_dict.get("id")
-            if row_id and row_id not in self._seen:
-                self._seen.add(row_id)
-                self.devices.append(row_id)
+            for attr_name, attr_val in attrs:
+                if attr_name == "id":
+                    if attr_val and attr_val not in self._seen:
+                        self._seen.add(attr_val)
+                        self.devices.append(attr_val)
+                    break
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "table" and self.in_images:
@@ -76,7 +80,7 @@ def fetch_remote_devices(url: str, timeout: float = 15.0) -> list[str]:
             "[Warn] 'httpx' is not installed. Using fallback device list.",
             file=sys.stderr,
         )
-        return FALLBACK_BASE_DEVICES
+        return FALLBACK_BASE_DEVICES.copy()
 
     headers = {
         "User-Agent": (
@@ -103,7 +107,7 @@ def fetch_remote_devices(url: str, timeout: float = 15.0) -> list[str]:
             file=sys.stderr,
         )
 
-    return FALLBACK_BASE_DEVICES
+    return FALLBACK_BASE_DEVICES.copy()
 
 
 def resolve_devices(

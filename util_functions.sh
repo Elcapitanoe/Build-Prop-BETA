@@ -330,9 +330,9 @@ grep_prop() {
 
   # Fallback for direct file inspection or uninitialized cache
   if [[ -f "$FILES_or_VAR" ]]; then
-    grep -m1 "^$PROP=" "$FILES_or_VAR" 2>/dev/null | cut -d= -f2- | head -n 1
+    grep -m1 "^$PROP=" "$FILES_or_VAR" 2>/dev/null | cut -d= -f2-
   else
-    grep -m1 "^$PROP=" <<< "$FILES_or_VAR" 2>/dev/null | cut -d= -f2- | head -n 1
+    grep -m1 "^$PROP=" <<< "$FILES_or_VAR" 2>/dev/null | cut -d= -f2-
   fi
 }
 
@@ -436,6 +436,7 @@ _track_temp_path() {
 
 _untrack_temp_path() {
   local target="$1"
+  local p
   local updated=()
   for p in "${_TEMP_CLEANUP_PATHS[@]}"; do
     [[ "$p" != "$target" ]] && updated+=("$p")
@@ -481,7 +482,7 @@ extract_android_boot() {
       ;;
   esac
 
-  find "$boot_out/rd" -name "build.prop" | while read -r f; do
+  find "$boot_out/rd" -name "build.prop" | while IFS= read -r f; do
     local rel="${f#$boot_out/rd}"
     mkdir -p "$dest$(dirname "$rel")"
     cp "$f" "$dest$rel"

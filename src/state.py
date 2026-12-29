@@ -71,17 +71,23 @@ def save_state_atomic(state: TrackerState, path: Path | str) -> None:
 
     serialized = state.model_dump_json(by_alias=True, indent=2) + "\n"
 
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=target_path.parent,
-        prefix="state_",
-        suffix=".tmp",
-        delete=False,
-    ) as tmp:
-        tmp.write(serialized)
-        tmp.flush()
-        os.fsync(tmp.fileno())
-        temp_file_name = tmp.name
+    temp_file_name = ""
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=target_path.parent,
+            prefix="state_",
+            suffix=".tmp",
+            delete=False,
+        ) as tmp:
+            temp_file_name = tmp.name
+            tmp.write(serialized)
+            tmp.flush()
+            os.fsync(tmp.fileno())
 
-    os.replace(temp_file_name, target_path)
+        os.replace(temp_file_name, target_path)
+    except BaseException:
+        if temp_file_name and os.path.exists(temp_file_name):
+            os.unlink(temp_file_name)
+        raise

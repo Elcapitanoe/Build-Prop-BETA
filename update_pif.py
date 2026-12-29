@@ -5,6 +5,9 @@ import re
 from pathlib import Path
 
 
+PIXEL_MODEL_REGEX = re.compile(r"Pixel\s+(\d+)(a)?", re.IGNORECASE)
+
+
 def _parse_int(value: object, default: int = 0) -> int:
     try:
         return int(str(value).strip())
@@ -19,7 +22,7 @@ def _pixel_rank(pif: dict) -> tuple[int, int, int, str, str]:
     security_patch = str(pif.get("SECURITY_PATCH", "")).strip()
     product = str(pif.get("PRODUCT", "")).strip()
 
-    match = re.search(r"Pixel\s+(\d+)(a)?", model, re.IGNORECASE)
+    match = PIXEL_MODEL_REGEX.search(model)
     gen_num = int(match.group(1)) if match else 0
     is_a_series = bool(match and match.group(2))
 
@@ -58,8 +61,7 @@ def select_flagship_pif(pif_paths: list[str]) -> tuple[Path, dict] | None:
     if not candidates:
         return None
 
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    _, best_path, best_data = candidates[0]
+    _, best_path, best_data = max(candidates, key=lambda item: item[0])
     return best_path, best_data
 
 
